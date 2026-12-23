@@ -1,0 +1,91 @@
+name: Compilar APK
+
+on:
+  push:
+    branches: [ main, master, 'ajuste/apk-**' ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar codigo do repositorio
+        uses: actions/checkout@v5
+
+      - name: Configurar Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          package-manager-cache: false
+
+      - name: Instalar Cordova
+        run: npm install -g cordova@13.0.0
+
+      - name: Garantir o Android 16 (API 36) no SDK
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKMANAGER" ] || SDKMANAGER=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Criar e preparar o projeto
+        run: |
+          base64 -d icon.png.b64 > icon.png
+          cordova create projeto com.emery.xadrez "Xadrez"
+          cd projeto
+          rm -rf www/*
+          cp ../index.html www/index.html
+          cp ../config.xml .
+          cp ../icon.png .
+          cordova platform add android@15.1.0
+
+      - name: Usar o espelho do Maven Central
+        run: |
+          ESPELHO="https://maven-central.storage-download.googleapis.com/maven2/"
+          ARQUIVOS=$(grep -rlF --include='*.gradle' 'mavenCentral()' projeto/platforms/android)
+          sed -i "s|mavenCentral()|maven { url '$ESPELHO' }; mavenCentral()|g" $ARQUIVOS
+          grep -rnF --include='*.gradle' "$ESPELHO" projeto/platforms/android
+
+      - name: Guardar os downloads do Gradle
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-android-15.1.0-xadrez-v1
+
+      - name: Compilar APK de Debug
+        run: |
+          cd projeto
+          for i in 1 2 3 4; do
+            cordova build android --debug && exit 0
+            echo "Tentativa $i falhou"
+            if [ $i -lt 4 ]; then echo "Esperando para tentar de novo..."; sleep $((i * 45)); fi
+          done
+          exit 1
+
+      - name: Conferir o APK
+        run: |
+          APK=projeto/platforms/android/app/build/outputs/apk/debug/app-debug.apk
+          AAPT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2
+          VERSAO=$(grep -oP '<widget[^>]* version="\K[^"]+' config.xml)
+          echo "VERSAO=$VERSAO" >> "$GITHUB_ENV"
+          "$AAPT" dump badging "$APK" > selo.txt
+          grep -E "^package:|^application-label:" selo.txt
+          grep -q "name='com.emery.xadrez'" selo.txt
+          grep -q "versionName='$VERSAO'" selo.txt
+          grep -qx "application-label:'Xadrez'" selo.txt
+          grep -q "targetSdkVersion:'36'" selo.txt
+          unzip -l "$APK" | grep -F " assets/www/index.html"
+          cp "$APK" "xadrez-v$VERSAO.apk"
+
+      - name: Publicar o APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: xadrez-v${{ env.VERSAO }}
+          path: xadrez-v${{ env.VERSAO }}.apk
