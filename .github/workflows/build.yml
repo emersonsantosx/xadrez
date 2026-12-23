@@ -42,6 +42,7 @@ jobs:
           cp ../index.html www/index.html
           cp ../config.xml .
           cp ../icon.png .
+          cp -r ../res res
           cordova platform add android@15.1.0
 
       - name: Usar o espelho do Maven Central
