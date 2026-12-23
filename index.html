@@ -764,7 +764,7 @@ function commitMove(m){
   const captured=m.flag==='ep'||s.b[m.to]!=='.';
   if(st.done){captured?SFX.capture():SFX.move();setTimeout(playEndSound,260);}
   else if(m.promo)SFX.promotion();
-  else if(m.flag==='castle')SFX.castle();
+  else if(m.flag==='castleK'||m.flag==='castleQ')SFX.castle();
   else if(inCheck(next))SFX.check();
   else if(captured)SFX.capture();
   else SFX.move();
@@ -862,15 +862,18 @@ function render(){
   for(let i=0;i<128;i++)if(on(i)&&cur.b[i]!=='.'&&boardCounts.hasOwnProperty(cur.b[i]))boardCounts[cur.b[i]]++;
   const capOrder=['q','r','b','n','p'];
   let byWhite='',byBlack='';
+  let wSurplus=0,bSurplus=0;
+  for(const k of ['q','r','b','n']){wSurplus+=Math.max(0,boardCounts[k.toUpperCase()]-startCounts[k.toUpperCase()]);bSurplus+=Math.max(0,boardCounts[k]-startCounts[k]);}
   for(const k of capOrder){
-    const wLost=Math.max(0,startCounts[k.toUpperCase()]-boardCounts[k.toUpperCase()]);
-    const bLost=Math.max(0,startCounts[k]-boardCounts[k]);
+    let wLost=Math.max(0,startCounts[k.toUpperCase()]-boardCounts[k.toUpperCase()]);
+    let bLost=Math.max(0,startCounts[k]-boardCounts[k]);
+    if(k==='p'){wLost=Math.max(0,wLost-wSurplus);bLost=Math.max(0,bLost-bSurplus);}
     for(let i=0;i<bLost;i++)byWhite+=`<span class="cap-piece black">${GLYPH[k]}</span>`;
     for(let i=0;i<wLost;i++)byBlack+=`<span class="cap-piece white">${GLYPH[k.toUpperCase()]}</span>`;
   }
   const vals={p:1,n:3,b:3,r:5,q:9};
   let matW=0,matB=0;
-  for(const k of capOrder){matW+=Math.max(0,startCounts[k]-boardCounts[k])*vals[k];matB+=Math.max(0,startCounts[k.toUpperCase()]-boardCounts[k.toUpperCase()])*vals[k];}
+  for(const k of capOrder){matW+=boardCounts[k.toUpperCase()]*vals[k];matB+=boardCounts[k]*vals[k];}
   const adv=matW-matB;
   if(adv>0)byWhite+='<span class="adv">+'+adv+'</span>';
   if(adv<0)byBlack+='<span class="adv">+'+(-adv)+'</span>';
@@ -1090,6 +1093,7 @@ function receiveNet(data,conn){
   }else if(mode==='guest'){
     if(conn!==net.conn)return;
     if(data.type==='welcome'){net.opponentName=safeName(data.name,'ANFITRIÃO');render();return;}
+    if(data.type==='chat'){addChat(net.opponentName||'OPONENTE',String(data.text||'').slice(0,200),false);return;}
     if(data.type==='roomClosed'){destroyNetwork();mode='local';showScreen('menuScreen');toast('A SALA FOI ENCERRADA PELO ANFITRIÃO.');return;}
     if(data.type==='state'){gameStarted=true;loadRemoteState(data);showScreen('gameScreen');return;}
     if(data.type==='offerDraw'){state.pendingDraw='host';render();return;}
@@ -1112,7 +1116,7 @@ function openConn(conn,asHost){
   net.conn=conn;
   const onOpen=()=>{
     if(net.conn!==conn||net.connected)return;
-    net.connected=true;net.connecting=false;net.awaitingMove=false;onlineColor=asHost?1:-1;flipped=!asHost;
+    net.connected=true;net.connecting=false;gameStarted=true;net.awaitingMove=false;onlineColor=asHost?1:-1;flipped=!asHost;
     if(asHost){net.opponentName='CONVIDADO';sendNet({type:'welcome',name:net.playerName,code:net.code});sendState();setLine('hostRoomStatus','JOGADOR CONECTADO. PARTIDA PRONTA.');}
     else{sendNet({type:'hello',name:net.playerName});setLine('joinStatus','CONECTADO. CARREGANDO PARTIDA...');}
     showScreen('gameScreen');render();
