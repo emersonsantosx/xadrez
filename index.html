@@ -271,6 +271,19 @@ body.history-open .move-list{display:block;position:fixed;left:0;right:0;bottom:
 #chatInput{flex:1;background:#000;color:#fff;border:none;padding:12px;font-family:inherit;font-size:16px;outline:none;min-width:0}
 #chatSendBtn{border:none;border-left:1px solid #444;background:#000;color:#fff;font-family:inherit;font-size:8px;padding:0 16px;cursor:pointer}
 </style>
+
+<style>
+/* offline: historico ocupa o vao preto abaixo dos botoes, sem fechar proprio */
+body.history-inline .side-panel{display:flex;flex-direction:column}
+body.history-inline .side-buttons{order:1}
+body.history-inline #chatPanel{order:2}
+body.history-inline .move-head{order:3;display:none;margin-top:10px}
+body.history-inline .move-list{order:4;display:none;height:220px;border:1px solid #444}
+body.history-inline.history-open .move-head{display:flex;position:static;background:transparent;border:none;padding:0 2px 6px}
+body.history-inline.history-open .move-list{display:block;position:static;background:#050505}
+body.history-inline #historyCloseBtn{display:none}
+body.history-open #historyBtn{background:#fff;color:#000}
+</style>
 </head>
 <body>
 <div id="emerySplash" aria-hidden="true"><div class="emery-logo"><span class="eme">e</span><span class="eme">m</span><span class="eme">e</span><span class="ry">r</span><span class="ry">y</span><span class="dot">.</span><span class="cursor">|</span></div></div>
@@ -864,6 +877,7 @@ function render(){
   $('networkStatus').className='net-status '+(online&&net.connected?'good':'');
   // botoes por modo: so aparece o que faz sentido naquele modo
   $('chatPanel').classList.toggle('show',online);
+  document.body.classList.toggle('history-inline',!online);
   $('undoBtn').classList.toggle('hidden',mode==='host'||mode==='guest');
   $('restartBtn').classList.toggle('hidden',mode!=='cpu');
   $('drawBtn').classList.toggle('hidden',mode==='cpu');
