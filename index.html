@@ -229,6 +229,23 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 -->
+
+<style>
+/* tela da partida reformulada: tabuleiro manda, historico vira gaveta */
+.game-layout{grid-template-columns:1fr;gap:8px}
+.side-panel{border:none;background:transparent;display:block}
+.status-box{display:none}
+.status-label{display:none}
+.status-text{font-size:11px}
+.net-status{margin:0}
+.move-head,.move-list{display:none}
+.side-buttons{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:0}#historyBtn{order:3}#drawBtn{order:4}#resignBtn{order:5}
+.side-buttons button{padding:12px 2px;font-size:7px}
+.side-buttons .wide{grid-column:auto}
+body.history-open .move-head{display:flex;position:fixed;left:0;right:0;bottom:46vh;z-index:40;background:#000;border-top:1px solid #fff;padding:10px 14px}
+body.history-open .move-list{display:block;position:fixed;left:0;right:0;bottom:0;height:46vh;z-index:40;background:#050505;border-top:1px solid #333;padding:10px 14px}
+@media(max-width:760px){.side-panel{display:block}.move-list{height:46vh}}
+</style>
 </head>
 <body>
 <div class="shell">
@@ -326,13 +343,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <div id="openingText" class="net-status"></div>
           <div id="networkStatus" class="net-status"></div>
         </div>
-        <div class="move-head"><span>HISTÓRICO</span><span id="moveCount">0 MOVES</span></div>
+        <div class="move-head"><span>HISTÓRICO</span><span id="moveCount">0 MOVES</span><button id="historyCloseBtn" type="button">FECHAR</button></div>
         <div id="moveList" class="move-list"><div style="color:#666">Nenhum movimento ainda.</div></div>
         <div class="side-buttons">
           <button id="undoBtn">VOLTAR</button>
           <button id="restartBtn">REINICIAR</button>
           <button id="drawBtn" class="wide">OFERECER EMPATE</button>
           <button id="resignBtn" class="wide">DESISTIR</button>
+          <button id="historyBtn" class="wide">HISTÓRICO</button>
         </div>
         <div id="claimArea" class="claim-area"></div>
         <div id="drawOffer" class="draw-offer"><div id="drawOfferText">OFERTA DE EMPATE</div><div class="offer-actions"><button id="acceptDrawBtn">ACEITAR</button><button id="declineDrawBtn">RECUSAR</button></div></div>
@@ -885,7 +903,7 @@ function tickClock(){
 function saveGame(){
   try{
     if(!gameStarted||mode==='host'||mode==='guest')return;
-    if(!state.uci.length&&!state.result){localStorage.removeItem('xadrez_partida');updateContinueBtn();return;}
+    if(!state.uci.length||state.result){localStorage.removeItem('xadrez_partida');updateContinueBtn();return;}
     localStorage.setItem('xadrez_partida',JSON.stringify({mode,fens:state.history.map(toFen),uci:state.uci,san:state.san,result:state.result,playerColor,cpuLevel,flipped,clockChoice,clock:clock?{white:clock.white,black:clock.black}:null}));
     updateContinueBtn();
   }catch(e){}
@@ -1122,7 +1140,7 @@ function makePgn(){
 function showConfirm(title,text,action){$('confirmTitle').textContent=title;$('confirmText').textContent=text;confirmAction=action;$('confirmDialog').classList.add('show');}
 function copyText(text,success){if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).then(()=>toast(success)).catch(()=>fallbackCopy(text,success));}else fallbackCopy(text,success);}
 function fallbackCopy(text,success){const a=document.createElement('textarea');a.value=text;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');toast(success);}catch(e){toast('NÃO FOI POSSÍVEL COPIAR.');}a.remove();}
-function leaveGame(){
+function leaveGame(){document.body.classList.remove('history-open');
   if(mode==='guest')sendNet({type:'leave'});
   else if(mode==='host'&&net.connected)sendNet({type:'roomClosed'});
   destroyNetwork();resetOnlineUI();mode='local';state.selected=-1;state.promotion=null;$('promotionDialog').classList.remove('show');showScreen('menuScreen');
@@ -1168,7 +1186,9 @@ $('joinCode').addEventListener('input',e=>{e.target.value=e.target.value.toUpper
 $('board').addEventListener('click',e=>{const b=e.target.closest('[data-square]');if(b&&!b.disabled)handleSquare(Number(b.dataset.square));});
 $('undoBtn').addEventListener('click',()=>{if(!['local','cpu'].includes(mode)||state.history.length<=1)return;const count=mode==='cpu'?Math.min(2,state.history.length-1):1;for(let i=0;i<count;i++){state.history.pop();state.uci.pop();state.san.pop();}state.result=null;state.selected=-1;clearTimeout(cpuTimer);render();});
 $('restartBtn').addEventListener('click',()=>showConfirm('REINICIAR PARTIDA','Todos os movimentos serão apagados. Deseja reiniciar?',()=>{clearTimeout(cpuTimer);resetPosition();resetClock();render();}));
-$('menuBtn').addEventListener('click',()=>showConfirm('VOLTAR AO MENU','A partida atual será encerrada. Deseja sair?',leaveGame));
+$('historyBtn').addEventListener('click',()=>document.body.classList.toggle('history-open'));
+$('historyCloseBtn').addEventListener('click',()=>document.body.classList.remove('history-open'));
+$('menuBtn').addEventListener('click',()=>{document.body.classList.remove('history-open');showConfirm('VOLTAR AO MENU',state.result?'Deseja voltar ao menu?':'A partida ficará salva para continuar depois. Deseja sair?',leaveGame);});
 $('drawBtn').addEventListener('click',offerDraw);
 $('resignBtn').addEventListener('click',()=>showConfirm('DESISTIR DA PARTIDA','Deseja realmente abandonar a partida?',localResign));
 $('acceptDrawBtn').addEventListener('click',acceptDraw);$('declineDrawBtn').addEventListener('click',declineDraw);
