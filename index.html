@@ -246,8 +246,23 @@ body.history-open .move-head{display:flex;position:fixed;left:0;right:0;bottom:4
 body.history-open .move-list{display:block;position:fixed;left:0;right:0;bottom:0;height:46vh;z-index:40;background:#050505;border-top:1px solid #333;padding:10px 14px}
 @media(max-width:760px){.side-panel{display:block}.move-list{height:46vh}}
 </style>
+
+<style>
+#emerySplash{position:fixed;inset:0;background:#fff;z-index:200;display:flex;align-items:center;justify-content:center;transition:opacity .45s}
+#emerySplash.hide{opacity:0;pointer-events:none}
+.emery-logo{font-family:'Inter Tight',system-ui,sans-serif;font-size:min(64px,15vw);letter-spacing:-2px;line-height:1;white-space:nowrap}
+.emery-logo span{opacity:0;display:inline-block;transform:translateY(8px);transition:opacity .18s,transform .18s}
+.emery-logo span.on{opacity:1;transform:none}
+.emery-logo .eme{color:#333;font-weight:300}
+.emery-logo .ry{color:#0066FF;font-weight:500}
+.emery-logo .dot{color:#333;font-weight:700}
+.emery-logo .cursor{color:#999;font-weight:300;margin-left:-2px}
+.emery-logo .cursor.blink{animation:emeryBlink .8s steps(1) infinite}
+@keyframes emeryBlink{50%{opacity:0}}
+</style>
 </head>
 <body>
+<div id="emerySplash" aria-hidden="true"><div class="emery-logo"><span class="eme">e</span><span class="eme">m</span><span class="eme">e</span><span class="ry">r</span><span class="ry">y</span><span class="dot">.</span><span class="cursor">|</span></div></div>
 <div class="shell">
 
   <section id="menuScreen" class="screen active menu-screen">
@@ -1234,5 +1249,39 @@ document.addEventListener('click',e=>{
 updateSoundBtn();
 </script>
 <script src="cordova.js"></script>
+
+<script>
+(function(){
+  if(navigator.webdriver){var el=document.getElementById('emerySplash');if(el)el.remove();return;}
+  var splash=document.getElementById('emerySplash');
+  var letters=splash.querySelectorAll('.emery-logo span:not(.cursor)');
+  var cursor=splash.querySelector('.cursor');
+  function click(){
+    try{
+      var ctx=window.__emeryCtx||(window.__emeryCtx=new (window.AudioContext||window.webkitAudioContext)());
+      if(ctx.state==='suspended')ctx.resume();
+      var t=ctx.currentTime;
+      var buf=ctx.createBuffer(1,ctx.sampleRate*0.05,ctx.sampleRate);
+      var d=buf.getChannelData(0);
+      for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);
+      var src=ctx.createBufferSource();src.buffer=buf;
+      var bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=3200+Math.random()*600;bp.Q.value=3.5;
+      var g=ctx.createGain();g.gain.setValueAtTime(0.25,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.05);
+      src.connect(bp).connect(g).connect(ctx.destination);src.start();
+      var osc=ctx.createOscillator();osc.type='sine';
+      osc.frequency.setValueAtTime(250+Math.random()*40,t);
+      osc.frequency.exponentialRampToValueAtTime(140,t+0.05);
+      var og=ctx.createGain();og.gain.setValueAtTime(0.12,t);og.gain.exponentialRampToValueAtTime(0.001,t+0.06);
+      osc.connect(og).connect(ctx.destination);osc.start();osc.stop(t+0.07);
+    }catch(e){}
+  }
+  letters.forEach(function(span,i){
+    setTimeout(function(){span.classList.add('on');click();},350+i*160);
+  });
+  setTimeout(function(){cursor.classList.add('on','blink');},350+letters.length*160);
+  setTimeout(function(){splash.classList.add('hide');},1900);
+  setTimeout(function(){splash.remove();},2400);
+})();
+</script>
 </body>
 </html>
