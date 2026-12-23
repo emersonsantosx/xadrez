@@ -283,6 +283,8 @@ body.history-inline.history-open .move-head{display:flex;position:static;backgro
 body.history-inline.history-open .move-list{display:block;position:static;background:#050505}
 body.history-inline #historyCloseBtn{display:none}
 body.history-open #historyBtn{background:#fff;color:#000}
+#historyBtn:hover:not(:disabled),#historyBtn:focus-visible{background:#000;color:#fff}
+body.history-open #historyBtn:hover,body.history-open #historyBtn:focus-visible{background:#fff;color:#000}
 </style>
 </head>
 <body>
@@ -1246,7 +1248,7 @@ $('undoBtn').addEventListener('click',()=>{if(!['local','cpu'].includes(mode)||s
 $('restartBtn').addEventListener('click',()=>showConfirm('REINICIAR PARTIDA','Todos os movimentos serão apagados. Deseja reiniciar?',()=>{clearTimeout(cpuTimer);resetPosition();resetClock();render();}));
 $('chatSendBtn').addEventListener('click',sendChat);
 $('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat();});
-$('historyBtn').addEventListener('click',()=>document.body.classList.toggle('history-open'));
+$('historyBtn').addEventListener('click',e=>{document.body.classList.toggle('history-open');e.currentTarget.blur();});
 $('historyCloseBtn').addEventListener('click',()=>document.body.classList.remove('history-open'));
 $('menuBtn').addEventListener('click',()=>{document.body.classList.remove('history-open');showConfirm('VOLTAR AO MENU',state.result?'Deseja voltar ao menu?':'A partida ficará salva para continuar depois. Deseja sair?',leaveGame);});
 $('drawBtn').addEventListener('click',offerDraw);
