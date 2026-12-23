@@ -260,6 +260,17 @@ body.history-open .move-list{display:block;position:fixed;left:0;right:0;bottom:
 .emery-logo .cursor.blink{animation:emeryBlink .8s steps(1) infinite}
 @keyframes emeryBlink{50%{opacity:0}}
 </style>
+
+<style>
+#chatPanel{margin-top:10px;border:1px solid #444;background:#050505;display:none;flex-direction:column}
+#chatPanel.show{display:flex}
+#chatMessages{height:150px;overflow-y:auto;padding:10px;font-size:8px;line-height:2}
+#chatMessages .chat-name{color:#888}
+#chatMessages .chat-me .chat-name{color:#fff}
+.chat-row{display:flex;border-top:1px solid #444}
+#chatInput{flex:1;background:#000;color:#fff;border:none;padding:12px;font-family:inherit;font-size:16px;outline:none;min-width:0}
+#chatSendBtn{border:none;border-left:1px solid #444;background:#000;color:#fff;font-family:inherit;font-size:8px;padding:0 16px;cursor:pointer}
+</style>
 </head>
 <body>
 <div id="emerySplash" aria-hidden="true"><div class="emery-logo"><span class="eme">e</span><span class="eme">m</span><span class="eme">e</span><span class="ry">r</span><span class="ry">y</span><span class="dot">.</span><span class="cursor">|</span></div></div>
@@ -368,6 +379,7 @@ body.history-open .move-list{display:block;position:fixed;left:0;right:0;bottom:
           <button id="historyBtn" class="wide">HISTÓRICO</button>
         </div>
         <div id="claimArea" class="claim-area"></div>
+        <div id="chatPanel"><div id="chatMessages"></div><div class="chat-row"><input id="chatInput" maxlength="200" placeholder="MENSAGEM" autocomplete="off"><button id="chatSendBtn" type="button">ENVIAR</button></div></div>
         <div id="drawOffer" class="draw-offer"><div id="drawOfferText">OFERTA DE EMPATE</div><div class="offer-actions"><button id="acceptDrawBtn">ACEITAR</button><button id="declineDrawBtn">RECUSAR</button></div></div>
       </aside>
     </div>
@@ -824,8 +836,8 @@ function render(){
   const host=mode==='host',guest=mode==='guest',online=host||guest;
   $('gameModeTitle').textContent=mode==='local'?'DOIS JOGADORES':(mode==='cpu'?'CONTRA A CPU':'MULTIPLAYER · '+(net.code||'SALA'));
   const hostName=host?net.playerName:(net.opponentName||'ANFITRIÃO'),guestName=guest?net.playerName:(net.opponentName||'CONVIDADO');
-  const whiteLabel=online?(onlineColor===(host?1:-1)?(host?hostName:guestName):(host?guestName:hostName)):(mode==='cpu'?(playerColor===1?'VOCÊ':'CPU'):'JOGADOR 1');
-  const blackLabel=online?(whiteLabel===hostName?guestName:hostName):(mode==='cpu'?(playerColor===-1?'VOCÊ':'CPU'):'JOGADOR 2');
+  const whiteLabel=online?(onlineColor===1?net.playerName:(net.opponentName||'OPONENTE')):(mode==='cpu'?(playerColor===1?'VOCÊ':'CPU'):'JOGADOR 1');
+  const blackLabel=online?(onlineColor===-1?net.playerName:(net.opponentName||'OPONENTE')):(mode==='cpu'?(playerColor===-1?'VOCÊ':'CPU'):'JOGADOR 2');
   $('blackName').textContent=flipped?whiteLabel:blackLabel;
   $('whiteName').textContent=flipped?blackLabel:whiteLabel;
   const cur=current(),startCounts={P:8,N:2,B:2,R:2,Q:1,p:8,n:2,b:2,r:2,q:1};
@@ -851,6 +863,7 @@ function render(){
   $('networkStatus').textContent=online?(net.connected?'CONECTADO · '+net.code:(host?'AGUARDANDO CONVIDADO · '+net.code:'CONECTANDO À SALA '+net.code)):(mode==='local'?'2 JOGADORES NO MESMO DISPOSITIVO':(mode==='cpu'?'CPU · '+(['','FÁCIL','NORMAL','DIFÍCIL'][cpuLevel])+' · VOCÊ DE '+(playerColor===1?'BRANCAS':'PRETAS'):''));
   $('networkStatus').className='net-status '+(online&&net.connected?'good':'');
   // botoes por modo: so aparece o que faz sentido naquele modo
+  $('chatPanel').classList.toggle('show',online);
   $('undoBtn').classList.toggle('hidden',mode==='host'||mode==='guest');
   $('restartBtn').classList.toggle('hidden',mode!=='cpu');
   $('drawBtn').classList.toggle('hidden',mode==='cpu');
@@ -1050,6 +1063,7 @@ function receiveNet(data,conn){
       if(typeof data.uci!=='string'||data.uci.length<4||data.uci.length>5||gameEnded()||current().turn===onlineColor)return;
       const m=uciToMove(current(),data.uci);if(!m)return;commitMove(m);sendState();return;
     }
+    if(data.type==='chat'){addChat(net.opponentName||'OPONENTE',String(data.text||'').slice(0,200),false);return;}
     if(data.type==='resign'){state.result={text:'DESISTÊNCIA · '+(onlineColor===1?'BRANCAS':'PRETAS')+' VENCEM',result:onlineColor===1?'1-0':'0-1'};sendState();render();return;}
     if(data.type==='offerDraw'){state.pendingDraw='guest';render();return;}
     if(data.type==='drawDecision'){if(state.pendingDraw==='host'){state.pendingDraw=null;if(data.accept)state.result={text:'EMPATE POR ACORDO',result:'1/2-1/2'};sendState();render();}return;}
@@ -1101,7 +1115,7 @@ function createRoom(){
   setLine('hostStatus','CARREGANDO MOTOR P2P...');$('createRoomBtn').disabled=true;
   loadPeerJS(err=>{
     if(err){setLine('hostStatus',err.message,true);$('createRoomBtn').disabled=false;return;}
-    destroyNetwork();mode='host';resetPosition();net.role='host';net.playerName=name;net.code=makeRoomCode();net.peerId='XADREZ-'+net.code;net.connecting=true;
+    destroyNetwork();mode='host';resetPosition();resetClock();net.role='host';net.playerName=name;net.code=makeRoomCode();net.peerId='XADREZ-'+net.code;net.connecting=true;
     net.peer=new Peer(net.peerId,{debug:1});
     net.peer.on('open',id=>{$('hostCode').textContent=net.code;$('hostCodeBox').classList.remove('hidden');$('onlineMenuPanel').classList.add('hidden');$('onlineHostPanel').classList.remove('hidden');setLine('hostRoomStatus','SALA CRIADA. ENVIE O CÓDIGO PARA SEU AMIGO.');setLine('hostStatus','');$('createRoomBtn').disabled=false;});
     net.peer.on('connection',conn=>openConn(conn,true));
@@ -1158,6 +1172,18 @@ function makePgn(){
 function showConfirm(title,text,action){$('confirmTitle').textContent=title;$('confirmText').textContent=text;confirmAction=action;$('confirmDialog').classList.add('show');}
 function copyText(text,success){if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).then(()=>toast(success)).catch(()=>fallbackCopy(text,success));}else fallbackCopy(text,success);}
 function fallbackCopy(text,success){const a=document.createElement('textarea');a.value=text;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');toast(success);}catch(e){toast('NÃO FOI POSSÍVEL COPIAR.');}a.remove();}
+function addChat(name,text,me){
+  const box=$('chatMessages');if(!box)return;
+  const div=document.createElement('div');if(me)div.className='chat-me';
+  const n=document.createElement('span');n.className='chat-name';n.textContent=name+': ';
+  div.appendChild(n);div.appendChild(document.createTextNode(text));
+  box.appendChild(div);box.scrollTop=box.scrollHeight;
+}
+function sendChat(){
+  const input=$('chatInput');const text=input.value.trim().slice(0,200);if(!text)return;
+  input.value='';addChat(net.playerName||'VOCÊ',text,true);
+  sendNet({type:'chat',text});
+}
 function leaveGame(){document.body.classList.remove('history-open');
   if(mode==='guest')sendNet({type:'leave'});
   else if(mode==='host'&&net.connected)sendNet({type:'roomClosed'});
@@ -1204,6 +1230,8 @@ $('joinCode').addEventListener('input',e=>{e.target.value=e.target.value.toUpper
 $('board').addEventListener('click',e=>{const b=e.target.closest('[data-square]');if(b&&!b.disabled)handleSquare(Number(b.dataset.square));});
 $('undoBtn').addEventListener('click',()=>{if(!['local','cpu'].includes(mode)||state.history.length<=1)return;const count=mode==='cpu'?Math.min(2,state.history.length-1):1;for(let i=0;i<count;i++){state.history.pop();state.uci.pop();state.san.pop();}state.result=null;state.selected=-1;clearTimeout(cpuTimer);render();});
 $('restartBtn').addEventListener('click',()=>showConfirm('REINICIAR PARTIDA','Todos os movimentos serão apagados. Deseja reiniciar?',()=>{clearTimeout(cpuTimer);resetPosition();resetClock();render();}));
+$('chatSendBtn').addEventListener('click',sendChat);
+$('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat();});
 $('historyBtn').addEventListener('click',()=>document.body.classList.toggle('history-open'));
 $('historyCloseBtn').addEventListener('click',()=>document.body.classList.remove('history-open'));
 $('menuBtn').addEventListener('click',()=>{document.body.classList.remove('history-open');showConfirm('VOLTAR AO MENU',state.result?'Deseja voltar ao menu?':'A partida ficará salva para continuar depois. Deseja sair?',leaveGame);});
