@@ -69,6 +69,13 @@ jobs:
           done
           exit 1
 
+      - name: Assinar o APK
+        id: assinatura
+        env:
+          CHAVE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          CHAVE_SENHA: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: bash tools/assinar-apk.sh projeto/platforms/android/app/build/outputs/apk/debug/app-debug.apk
+
       - name: Conferir o APK
         run: |
           APK=projeto/platforms/android/app/build/outputs/apk/debug/app-debug.apk
