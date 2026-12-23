@@ -938,14 +938,13 @@ function flagFall(loser){
 function tickClock(){
   if(!clock||!gameStarted||gameEnded()||!$('gameScreen').classList.contains('active'))return;
   const now=performance.now(),dt=now-clock.last;clock.last=now;
-  if(mode==='guest'){updateClockDisplay();return;}
   const side=current().turn===1?'white':'black';
   clock[side]-=dt;
   if(clock[side]<=10000&&clock[side]>0){
     const sec=Math.ceil(clock[side]/1000);
     if(sec!==lastTickSecond)lastTickSecond=sec;
   }
-  if(clock[side]<=0){clock[side]=0;updateClockDisplay();flagFall(current().turn);return;}
+  if(clock[side]<=0){clock[side]=0;updateClockDisplay();if(mode!=='guest')flagFall(current().turn);return;}
   updateClockDisplay();
 }
 
