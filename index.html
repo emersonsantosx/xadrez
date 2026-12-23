@@ -241,6 +241,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <button id="localBtn">JOGAR</button>
         <button id="onlineBtn">MULTIPLAYER</button>
         <button id="optionsBtn" type="button">OPÇÕES</button>
+        <button id="exitBtn" type="button">SAIR</button>
       </div>
       
     </div>
@@ -1187,6 +1188,12 @@ document.querySelectorAll('.clock-opt').forEach(b=>b.addEventListener('click',()
 setInterval(tickClock,100);
 $('continueBtn').addEventListener('click',()=>loadSavedGame());
 $('optionsBtn').addEventListener('click',()=>showScreen('optionsScreen'));
+$('exitBtn').addEventListener('click',()=>{
+  if(navigator.app&&navigator.app.exitApp){navigator.app.exitApp();return;}
+  if(window.cordova&&navigator.device){navigator.app.exitApp();return;}
+  window.close();
+  setTimeout(()=>{if(!window.closed)alert('Feche a aba ou o aplicativo para sair.');},300);
+});
 $('backFromOptionsBtn').addEventListener('click',()=>showScreen('menuScreen'));
 $('vibrateBtn').addEventListener('click',()=>{vibrateOn=!vibrateOn;try{localStorage.setItem('xadrez_vibracao',vibrateOn?'1':'0');}catch(e){}updateSoundBtn();if(vibrateOn)buzz(30);});
 $('rematchBtn').addEventListener('click',requestRematch);
@@ -1203,5 +1210,6 @@ document.addEventListener('click',e=>{
 });
 updateSoundBtn();
 </script>
+<script src="cordova.js"></script>
 </body>
 </html>
