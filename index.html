@@ -835,9 +835,12 @@ function render(){
   $('openingText').textContent=openingName();
   $('networkStatus').textContent=online?(net.connected?'CONECTADO · '+net.code:(host?'AGUARDANDO CONVIDADO · '+net.code:'CONECTANDO À SALA '+net.code)):(mode==='local'?'2 JOGADORES NO MESMO DISPOSITIVO':(mode==='cpu'?'CPU · '+(['','FÁCIL','NORMAL','DIFÍCIL'][cpuLevel])+' · VOCÊ DE '+(playerColor===1?'BRANCAS':'PRETAS'):''));
   $('networkStatus').className='net-status '+(online&&net.connected?'good':'');
-  $('undoBtn').disabled=!['local','cpu'].includes(mode)||state.history.length<=1||(mode==='cpu'&&current().turn!==playerColor);
-  $('restartBtn').disabled=!['local','cpu'].includes(mode);
-  $('drawBtn').disabled=gameEnded()||mode==='cpu'||(online&&!net.connected);
+  // botoes por modo: so aparece o que faz sentido naquele modo
+  $('undoBtn').classList.toggle('hidden',mode==='host'||mode==='guest');
+  $('restartBtn').classList.toggle('hidden',mode!=='cpu');
+  $('drawBtn').classList.toggle('hidden',mode==='cpu');
+  $('undoBtn').disabled=state.history.length<=1||(mode==='cpu'&&current().turn!==playerColor);
+  $('drawBtn').disabled=gameEnded()||(online&&!net.connected);
   $('resignBtn').disabled=gameEnded()||(online&&!net.connected);
   const claims=$('claimArea');claims.innerHTML='';
   if(st.claim&&!gameEnded()){
