@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='utf-8'?>
+<widget id="com.emery.xadrez" version="1.0.0" xmlns="http://www.w3.org/ns/widgets" xmlns:android="http://schemas.android.com/apk/res/android">
+    <name>Xadrez</name>
+    <description>Jogo de xadrez em preto e branco: dois jogadores, contra a CPU e multiplayer online.</description>
+    <author email="emery.devsupport@gmail.com">Emerson</author>
+    <content src="index.html" />
+    <icon src="icon.png" />
+    <preference name="Orientation" value="portrait" />
+    <preference name="Fullscreen" value="true" />
+    <preference name="BackgroundColor" value="#ff000000" />
+    <preference name="AndroidWindowSplashScreenBackground" value="#000000" />
+    <preference name="DisallowOverscroll" value="true" />
+    <preference name="DefaultVolumeStream" value="media" />
+    <allow-intent href="http://*/*" />
+    <allow-intent href="https://*/*" />
+    <platform name="android">
+        <allow-intent href="market:*" />
+        <edit-config file="app/src/main/AndroidManifest.xml" mode="merge" target="/manifest/application">
+            <application android:appCategory="game" />
+        </edit-config>
+    </platform>
+</widget>
