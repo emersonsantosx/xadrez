@@ -127,7 +127,7 @@ input:focus{border-color:#fff}
 @media(max-width:760px){.moving-piece .piece{font-size:clamp(27px,9vw,48px)}}
 @media(max-width:380px){.moving-piece .piece{font-size:clamp(24px,8.2vw,39px)}}
 
-.captured-strip{display:flex;flex-direction:row-reverse;justify-content:flex-start;flex:1;align-items:center;gap:2px;flex-wrap:wrap;min-height:18px;font-family:'Segoe UI Symbol','Noto Sans Symbols 2','DejaVu Sans',serif;font-size:15px;line-height:1;letter-spacing:-2px}
+.captured-strip{display:flex;flex-direction:row;justify-content:flex-start;flex:1;align-items:center;gap:2px;flex-wrap:wrap;min-height:18px;font-family:'Segoe UI Symbol','Noto Sans Symbols 2','DejaVu Sans',serif;font-size:15px;line-height:1;letter-spacing:-2px}
 .captured-strip .cap-piece.white{color:#fff;text-shadow:-1px -1px 0 #171717,1px -1px 0 #171717,-1px 1px 0 #171717,1px 1px 0 #171717}
 .captured-strip .cap-piece.black{color:#111;text-shadow:-1px -1px 0 #e5e5e5,1px -1px 0 #e5e5e5,-1px 1px 0 #e5e5e5,1px 1px 0 #e5e5e5}
 
@@ -286,6 +286,7 @@ body.history-open #historyBtn{background:#fff;color:#000}
 #historyBtn:hover:not(:disabled),#historyBtn:focus-visible{background:#000;color:#fff}
 body.history-open #historyBtn:hover,body.history-open #historyBtn:focus-visible{background:#fff;color:#000}
 </style>
+<style>.captured-strip .adv{font-family:'Press Start 2P',monospace;font-size:9px;letter-spacing:0;margin-left:10px;color:#fff;align-self:center}</style>
 </head>
 <body>
 <div id="emerySplash" aria-hidden="true"><div class="emery-logo"><span class="eme">e</span><span class="eme">m</span><span class="eme">e</span><span class="ry">r</span><span class="ry">y</span><span class="dot">.</span><span class="cursor">|</span></div></div>
