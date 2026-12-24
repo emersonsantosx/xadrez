@@ -1258,7 +1258,7 @@ $('chatSendBtn').addEventListener('click',sendChat);
 $('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat();});
 $('historyBtn').addEventListener('click',e=>{document.body.classList.toggle('history-open');e.currentTarget.blur();});
 $('historyCloseBtn').addEventListener('click',()=>document.body.classList.remove('history-open'));
-$('menuBtn').addEventListener('click',()=>{document.body.classList.remove('history-open');showConfirm('VOLTAR AO MENU',state.result?'Deseja voltar ao menu?':'A partida ficará salva para continuar depois. Deseja sair?',leaveGame);});
+$('menuBtn').addEventListener('click',()=>{document.body.classList.remove('history-open');showConfirm('VOLTAR AO MENU',state.result?'Deseja voltar ao menu?':(mode==='host'||mode==='guest')?'A partida online será encerrada. Deseja sair?':'A partida ficará salva para continuar depois. Deseja sair?',leaveGame);});
 $('drawBtn').addEventListener('click',offerDraw);
 $('resignBtn').addEventListener('click',()=>showConfirm('DESISTIR DA PARTIDA','Deseja realmente abandonar a partida?',localResign));
 $('acceptDrawBtn').addEventListener('click',acceptDraw);$('declineDrawBtn').addEventListener('click',declineDraw);
@@ -1334,5 +1334,22 @@ updateSoundBtn();
   setTimeout(function(){splash.remove();},2400);
 })();
 </script>
-</body>
+<script>
+(function(){
+  function ajustarTeclado(){
+    const vv=window.visualViewport;
+    if(!vv)return;
+    document.body.style.minHeight=vv.height+'px';
+    const chat=document.getElementById('chatPanel');
+    if(chat&&chat.classList.contains('show')){
+      const msgs=document.getElementById('chatMessages');
+      if(msgs)msgs.scrollTop=msgs.scrollHeight;
+    }
+  }
+  if(window.visualViewport){
+    window.visualViewport.addEventListener('resize',ajustarTeclado);
+    ajustarTeclado();
+  }
+})();
+</script></body>
 </html>
