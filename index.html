@@ -490,9 +490,8 @@ body.history-open #historyBtn:hover,body.history-open #historyBtn:focus-visible{
     <p id="endMeta"></p>
     <div class="dialog-actions" style="flex-direction:column">
       <button id="rematchBtn">REVANCHE</button>
-      <button id="endPgnBtn">COPIAR PGN</button>
-      <button id="endBoardBtn" class="quiet-button">VER TABULEIRO</button>
-      <button id="endMenuBtn" class="quiet-button">MENU</button>
+      <button id="endBoardBtn">VER TABULEIRO</button>
+      <button id="endMenuBtn">MENU</button>
     </div>
   </div>
 </div>
@@ -1301,7 +1300,6 @@ $('vibrateBtn').addEventListener('click',()=>{vibrateOn=!vibrateOn;try{localStor
 $('rematchBtn').addEventListener('click',requestRematch);
 $('endBoardBtn').addEventListener('click',()=>$('endDialog').classList.remove('show'));
 $('endMenuBtn').addEventListener('click',()=>{$('endDialog').classList.remove('show');leaveGame();});
-$('endPgnBtn').addEventListener('click',()=>copyText(makePgn(),'PGN COPIADO.'));
 updateContinueBtn();
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;
