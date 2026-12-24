@@ -36,7 +36,6 @@ input:focus{border-color:#fff}
 .menu-buttons{display:grid;gap:10px;width:min(340px,100%);margin:0 auto}
 .menu-buttons button{font-size:9px;min-height:52px}
 .setup-heading{font-size:12px;line-height:2;margin:0 0 24px}
-.quiet-button{border-color:#555;color:#aaa}
 .option-row{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
 .option-row button{min-height:44px;font-size:8px}
 .option-row button.selected{background:#eee;color:#000}
@@ -78,7 +77,7 @@ input:focus{border-color:#fff}
 .square.light .target-ring{border-color:rgba(0,0,0,.55)}
 .board-footer{font-size:7px;color:#777;text-align:center;line-height:1.8;margin-top:8px}
 .side-panel{border:1px solid #555;background:#050505;min-width:0}
-.status-box{padding:14px;border-bottom:1px solid #555}
+
 .status-label{font-size:7px;color:#777;margin-bottom:10px}
 .status-text{font-size:9px;line-height:1.9;min-height:36px;overflow-wrap:anywhere}
 .net-status{font-size:7px;color:#999;line-height:1.8;margin-top:8px;overflow-wrap:anywhere}
@@ -118,7 +117,7 @@ input:focus{border-color:#fff}
 .toast.show{display:block}
 .pgn-text{font:10px/1.6 monospace;white-space:pre-wrap;word-break:break-word;max-height:45vh;overflow:auto;background:#000;border:1px solid #555;padding:10px;color:#eee}
 .footer-line{margin-top:16px;border-top:1px solid #333;padding-top:12px;font-size:7px;color:#666;line-height:1.9;text-align:center}
-@media(max-width:760px){body{padding:12px 8px 20px}.topline{margin-bottom:14px}.game-layout{grid-template-columns:1fr;gap:10px}.board-frame{margin:6px 0}.player-strip{font-size:7px}.side-panel{display:grid;grid-template-columns:1fr 1fr}.status-box{grid-column:1/-1}.move-head{grid-column:1/-1}.move-list{height:150px;grid-column:1/-1}.side-buttons{grid-column:1/-1}.claim-area{grid-column:1/-1}.draw-offer{grid-column:1/-1}.game-head{margin-bottom:8px}.game-actions button{font-size:7px}.piece{font-size:clamp(27px,9vw,48px)}}
+@media(max-width:760px){body{padding:12px 8px 20px}.topline{margin-bottom:14px}.game-layout{grid-template-columns:1fr;gap:10px}.board-frame{margin:6px 0}.player-strip{font-size:7px}.side-panel{display:grid;grid-template-columns:1fr 1fr}.move-head{grid-column:1/-1}.move-list{height:150px;grid-column:1/-1}.side-buttons{grid-column:1/-1}.claim-area{grid-column:1/-1}.draw-offer{grid-column:1/-1}.game-head{margin-bottom:8px}.game-actions button{font-size:7px}.piece{font-size:clamp(27px,9vw,48px)}}
 @media(max-width:380px){.coord{font-size:6px}.side-buttons button{font-size:6px}.brand{font-size:12px}}
 
 .board-wrap{position:relative;width:100%}
@@ -235,7 +234,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 /* tela da partida reformulada: tabuleiro manda, historico vira gaveta */
 .game-layout{grid-template-columns:1fr;gap:8px}
 .side-panel{border:none;background:transparent;display:block}
-.status-box{display:none}
+
 .status-label{display:none}
 .status-text{font-size:11px}
 .net-status{margin:0}
@@ -329,7 +328,7 @@ body.history-open #historyBtn:hover,body.history-open #historyBtn:focus-visible{
       <div class="menu-buttons">
         <button id="soundBtn" type="button">SOM: LIGADO</button>
         <button id="vibrateBtn" type="button">VIBRAÇÃO: LIGADA</button>
-        <button id="backFromOptionsBtn" class="quiet-button" type="button">VOLTAR</button>
+        <button id="backFromOptionsBtn" type="button">VOLTAR</button>
       </div>
     </div>
   </section>
@@ -347,7 +346,7 @@ body.history-open #historyBtn:hover,body.history-open #historyBtn:focus-visible{
         </div>
         <button id="twoPlayerBtn">DOIS JOGADORES</button>
         <button id="cpuBtn">CONTRA A CPU</button>
-        <button id="backFromSetupBtn" class="quiet-button">VOLTAR</button>
+        <button id="backFromSetupBtn">VOLTAR</button>
       </div>
     </div>
   </section>
@@ -375,7 +374,7 @@ body.history-open #historyBtn:hover,body.history-open #historyBtn:focus-visible{
           <button type="button" class="clock-opt" data-clock="3">10+0</button>
         </div>
         <button id="startCpuBtn" type="button">JOGAR</button>
-        <button id="backFromCpuBtn" class="quiet-button" type="button">VOLTAR</button>
+        <button id="backFromCpuBtn" type="button">VOLTAR</button>
       </div>
     </div>
   </section>
@@ -396,12 +395,6 @@ body.history-open #historyBtn:hover,body.history-open #historyBtn:focus-visible{
         
       </div>
       <aside class="side-panel">
-        <div class="status-box">
-          <div class="status-label">STATUS DA PARTIDA</div>
-          <div id="statusText" class="status-text">BRANCAS A JOGAR</div>
-          <div id="openingText" class="net-status"></div>
-          <div id="networkStatus" class="net-status"></div>
-        </div>
         <div class="move-head"><span>HISTÓRICO</span><span id="moveCount">0 MOVES</span><button id="historyCloseBtn" type="button">FECHAR</button></div>
         <div id="moveList" class="move-list"><div style="color:#666">Nenhum movimento ainda.</div></div>
         <div class="side-buttons">
@@ -437,7 +430,7 @@ body.history-open #historyBtn:hover,body.history-open #historyBtn:focus-visible{
         <button id="openJoinScreenBtn">ENTRAR NA SALA</button>
       </div>
       <div id="hostStatus" class="status-line"></div>
-      <div class="dialog-actions"><button id="closeOnlineBtn" class="quiet-button">VOLTAR</button></div>
+      <div class="dialog-actions"><button id="closeOnlineBtn">VOLTAR</button></div>
     </div>
     <div id="onlineHostPanel" class="hidden">
       <div id="hostCodeBox" class="hidden">
@@ -445,13 +438,13 @@ body.history-open #historyBtn:hover,body.history-open #historyBtn:focus-visible{
         <div class="dialog-actions"><button id="copyCodeBtn">COPIAR CÓDIGO</button></div>
       </div>
       <div id="hostRoomStatus" class="status-line"></div>
-      <div class="dialog-actions"><button id="backFromHostBtn" class="quiet-button">VOLTAR</button></div>
+      <div class="dialog-actions"><button id="backFromHostBtn">VOLTAR</button></div>
     </div>
     <div id="onlineJoinPanel" class="hidden">
       <label for="joinCode">CÓDIGO DA SALA</label>
       <div class="field-row"><input id="joinCode" maxlength="6" placeholder="ABC123" autocomplete="off" autocapitalize="characters"><button id="joinRoomBtn">ENTRAR</button></div>
       <div id="joinStatus" class="status-line"></div>
-      <div class="dialog-actions"><button id="backToOnlineMenuBtn" class="quiet-button">VOLTAR</button></div>
+      <div class="dialog-actions"><button id="backToOnlineMenuBtn">VOLTAR</button></div>
     </div>
     <p class="note">É NECESSÁRIO ESTAR ONLINE PARA CRIAR OU ENTRAR EM UMA SALA.</p>
   </div>
@@ -468,13 +461,6 @@ body.history-open #historyBtn:hover,body.history-open #historyBtn:focus-visible{
   </div>
 </div>
 
-<div id="pgnDialog" class="overlay">
-  <div class="dialog">
-    <h2>NOTAÇÃO PGN</h2>
-    <div id="pgnOutput" class="pgn-text"></div>
-    <div class="dialog-actions"><button id="copyPgnBtn">COPIAR PGN</button><button id="closePgnBtn">FECHAR</button></div>
-  </div>
-</div>
 
 <div id="confirmDialog" class="overlay">
   <div class="dialog">
@@ -863,7 +849,6 @@ function renderMoves(){
 function render(){
   renderBoard();renderMoves();
   const st=baseStatus(),label=state.result?state.result.text:st.text;
-  $('statusText').textContent=label;
   const host=mode==='host',guest=mode==='guest',online=host||guest;
   $('gameModeTitle').textContent=mode==='local'?'DOIS JOGADORES':(mode==='cpu'?'CONTRA A CPU':'MULTIPLAYER · '+(net.code||'SALA'));
   const hostName=host?net.playerName:(net.opponentName||'ANFITRIÃO'),guestName=guest?net.playerName:(net.opponentName||'CONVIDADO');
@@ -893,11 +878,9 @@ function render(){
   if(adv<0)byBlack+='<span class="adv">+'+(-adv)+'</span>';
   $('whiteCaptured').innerHTML=flipped?byBlack:byWhite;
   $('blackCaptured').innerHTML=flipped?byWhite:byBlack;
-  $('openingText').textContent=openingName();
-  $('networkStatus').textContent=online?(net.connected?'CONECTADO · '+net.code:(host?'AGUARDANDO CONVIDADO · '+net.code:'CONECTANDO À SALA '+net.code)):(mode==='local'?'2 JOGADORES NO MESMO DISPOSITIVO':(mode==='cpu'?'CPU · '+(['','FÁCIL','NORMAL','DIFÍCIL'][cpuLevel])+' · VOCÊ DE '+(playerColor===1?'BRANCAS':'PRETAS'):''));
-  $('networkStatus').className='net-status '+(online&&net.connected?'good':'');
   // botoes por modo: so aparece o que faz sentido naquele modo
   $('chatPanel').classList.toggle('show',online);
+  $('flipBtn').classList.toggle('hidden',mode!=='local');
   document.body.classList.toggle('history-inline',!online);
   $('undoBtn').classList.toggle('hidden',mode==='host'||mode==='guest');
   $('restartBtn').classList.toggle('hidden',mode!=='cpu');
@@ -1047,7 +1030,7 @@ function submitMove(m){
   }
   if(mode==='guest'){
     if(current().turn!==onlineColor||!net.connected)return;
-    sendNet({type:'move',uci:moveKey(m)});net.awaitingMove=true;state.selected=-1;renderBoard();$('statusText').textContent='MOVIMENTO ENVIADO · AGUARDANDO CONFIRMAÇÃO';
+    sendNet({type:'move',uci:moveKey(m)});net.awaitingMove=true;state.selected=-1;renderBoard();
   }
 }
 function sendState(){
