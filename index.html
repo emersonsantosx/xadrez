@@ -794,10 +794,11 @@ function evaluatePosition(s){
   }
   return score;
 }
+function orderMoves(s,moves){return moves.sort((a,b)=>((s.b[b.to]!=='.'?PIECE_VALUE[s.b[b.to].toLowerCase()]:0)+(b.promo?900:0))-((s.b[a.to]!=='.'?PIECE_VALUE[s.b[a.to].toLowerCase()]:0)+(a.promo?900:0)));}
 function cpuSearch(s,depth,alpha,beta){
-  const moves=legalMoves(s).sort((a,b)=>((s.b[b.to]!=='.'?PIECE_VALUE[s.b[b.to].toLowerCase()]:0)+(b.promo?900:0))-((s.b[a.to]!=='.'?PIECE_VALUE[s.b[a.to].toLowerCase()]:0)+(a.promo?900:0)));
-  if(!moves.length)return inCheck(s)?-100000-depth:0;
   if(depth<=0)return evaluatePosition(s)*s.turn;
+  const moves=orderMoves(s,legalMoves(s));
+  if(!moves.length)return inCheck(s)?-100000-depth:0;
   let best=-Infinity;
   for(const m of moves){
     const value=-cpuSearch(applyMove(s,m),depth-1,-beta,-alpha);
@@ -814,11 +815,11 @@ function scheduleCpuMove(){
   state.selected=-1;render();
   cpuTimer=setTimeout(()=>{
     if(mode!=='cpu'||current().turn!==(-playerColor)||gameEnded())return;
-    const moves=legalMoves(current());if(!moves.length){render();return;}
-    let best=-Infinity,choices=[];
+    const moves=orderMoves(current(),legalMoves(current()));if(!moves.length){render();return;}
+    let best=-Infinity,choices=[],alpha=-Infinity;
     for(const m of moves){
-      const value=-cpuSearch(applyMove(current(),m),cpuLevel,-Infinity,Infinity);
-      if(value>best){best=value;choices=[m];}else if(value===best)choices.push(m);
+      const value=-cpuSearch(applyMove(current(),m),cpuLevel,-Infinity,-alpha);
+      if(value>best){best=value;choices=[m];alpha=value;}else if(value===best)choices.push(m);
     }
     let chosen=choices[Math.floor(Math.random()*choices.length)];if(cpuLevel===1&&Math.random()<0.35)chosen=moves[Math.floor(Math.random()*moves.length)];
     if(chosen)commitMove(chosen);
