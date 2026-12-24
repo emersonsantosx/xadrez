@@ -1139,7 +1139,7 @@ function createRoom(){
   setLine('hostStatus','CARREGANDO MOTOR P2P...');$('createRoomBtn').disabled=true;
   loadPeerJS(err=>{
     if(err){setLine('hostStatus',err.message,true);$('createRoomBtn').disabled=false;return;}
-    destroyNetwork();mode='host';resetPosition();resetClock();net.role='host';net.playerName=name;net.code=makeRoomCode();net.peerId='XADREZ-'+net.code;net.connecting=true;
+    destroyNetwork();mode='host';gameStarted=false;resetPosition();resetClock();net.role='host';net.playerName=name;net.code=makeRoomCode();net.peerId='XADREZ-'+net.code;net.connecting=true;
     net.peer=new Peer(net.peerId,{debug:1});
     net.peer.on('open',id=>{$('hostCode').textContent=net.code;$('hostCodeBox').classList.remove('hidden');$('onlineMenuPanel').classList.add('hidden');$('onlineHostPanel').classList.remove('hidden');setLine('hostRoomStatus','SALA CRIADA. ENVIE O CÓDIGO PARA SEU AMIGO.');setLine('hostStatus','');$('createRoomBtn').disabled=false;});
     net.peer.on('connection',conn=>openConn(conn,true));
