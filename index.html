@@ -264,7 +264,12 @@ body.history-open .move-list{display:block;position:fixed;left:0;right:0;bottom:
 <style>
 #chatPanel{margin-top:10px;border:1px solid #444;background:#050505;display:none;flex-direction:column}
 #chatPanel.show{display:flex}
-#chatMessages{height:150px;overflow-y:auto;padding:10px;font-size:8px;line-height:2}
+#chatMessages{height:150px;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
+.chat-bubble{max-width:78%;padding:8px 10px;border:1px solid #fff;font-size:8px;line-height:1.8;word-break:break-word}
+.chat-bubble .chat-name{display:block;font-size:6px;color:#888;margin-bottom:2px}
+.chat-bubble.me{align-self:flex-end;background:#fff;color:#000}
+.chat-bubble.me .chat-name{color:#555}
+.chat-bubble.other{align-self:flex-start;background:#000;color:#fff}
 #chatMessages .chat-name{color:#888}
 #chatMessages .chat-me .chat-name{color:#fff}
 .chat-row{display:flex;border-top:1px solid #444}
@@ -1039,7 +1044,7 @@ function sendState(){
 }
 function loadRemoteState(data){
   if(!Array.isArray(data.fens)||!Array.isArray(data.uci)||!Array.isArray(data.san)||data.fens.length!==data.uci.length+1||data.san.length!==data.uci.length)return;
-  const grew=data.uci.length>state.uci.length;if(data.hostColor){onlineColor=-data.hostColor;flipped=onlineColor===-1;}if('clock' in data){clock=data.clock?{...data.clock,last:performance.now()}:null;}try{state.history=data.fens.map(parseFen);state.uci=data.uci.slice(0,600);state.san=data.san.slice(0,600);state.result=data.result||null;state.selected=-1;state.promotion=null;net.awaitingMove=false;render();if(grew){if(gameEnded()){SFX.move();setTimeout(playEndSound,260);}else if(inCheck(current()))SFX.check();else SFX.move();}}catch(e){console.warn('Estado remoto inválido',e);}
+  const grew=data.uci.length>state.uci.length;if(data.hostColor){onlineColor=-data.hostColor;flipped=onlineColor===-1;}if('clock' in data){clock=data.clock?{...data.clock,last:performance.now()}:null;}try{state.history=data.fens.map(parseFen);state.uci=data.uci.slice(0,600);state.san=data.san.slice(0,600);state.result=data.result||null;state.selected=-1;state.promotion=null;net.awaitingMove=false;render();if(grew&&state.uci.length){const lastUci=state.uci[state.uci.length-1];const f=idx(lastUci.slice(0,2)),t=idx(lastUci.slice(2,4));const pc=current().b[t];const destEl=document.querySelector(`[data-square="${t}"] .piece`);if(destEl&&pc&&pc!=='.'){destEl.style.visibility='hidden';animateMove(f,t,pc);setTimeout(()=>{if(destEl)destEl.style.visibility='visible';},220);}}if(grew){if(gameEnded()){SFX.move();setTimeout(playEndSound,260);}else if(inCheck(current()))SFX.check();else SFX.move();}}catch(e){console.warn('Estado remoto inválido',e);}
 }
 function localResign(){
   if(gameEnded())return;setTimeout(playEndSound,80);
@@ -1192,8 +1197,8 @@ function copyText(text,success){if(navigator.clipboard&&window.isSecureContext){
 function fallbackCopy(text,success){const a=document.createElement('textarea');a.value=text;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');toast(success);}catch(e){toast('NÃO FOI POSSÍVEL COPIAR.');}a.remove();}
 function addChat(name,text,me){
   const box=$('chatMessages');if(!box)return;
-  const div=document.createElement('div');if(me)div.className='chat-me';
-  const n=document.createElement('span');n.className='chat-name';n.textContent=name+': ';
+  const div=document.createElement('div');div.className='chat-bubble '+(me?'me':'other');
+  const n=document.createElement('span');n.className='chat-name';n.textContent=name;
   div.appendChild(n);div.appendChild(document.createTextNode(text));
   box.appendChild(div);box.scrollTop=box.scrollHeight;
 }
