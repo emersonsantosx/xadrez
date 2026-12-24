@@ -264,7 +264,7 @@ body.history-open .move-list{display:block;position:fixed;left:0;right:0;bottom:
 <style>
 #chatPanel{margin-top:10px;border:1px solid #444;background:#050505;display:none;flex-direction:column}
 #chatPanel.show{display:flex}
-#chatMessages{height:150px;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
+#chatMessages{max-height:calc(var(--vvh,100svh)*0.28);height:150px;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
 .chat-bubble{max-width:78%;padding:8px 10px;border:1px solid #fff;font-size:8px;line-height:1.8;word-break:break-word}
 .chat-bubble .chat-name{display:block;font-size:6px;color:#888;margin-bottom:2px}
 .chat-bubble.me{align-self:flex-end;background:#fff;color:#000}
@@ -1119,7 +1119,7 @@ function openConn(conn,asHost){
   net.conn=conn;
   const onOpen=()=>{
     if(net.conn!==conn||net.connected)return;
-    net.connected=true;net.connecting=false;gameStarted=true;net.awaitingMove=false;onlineColor=asHost?1:-1;flipped=!asHost;
+    net.connected=true;net.connecting=false;gameStarted=true;if(clock)clock.last=performance.now();net.awaitingMove=false;onlineColor=asHost?1:-1;flipped=!asHost;
     if(asHost){net.opponentName='CONVIDADO';sendNet({type:'welcome',name:net.playerName,code:net.code});sendState();setLine('hostRoomStatus','JOGADOR CONECTADO. PARTIDA PRONTA.');}
     else{sendNet({type:'hello',name:net.playerName});setLine('joinStatus','CONECTADO. CARREGANDO PARTIDA...');}
     showScreen('gameScreen');render();
@@ -1339,7 +1339,7 @@ updateSoundBtn();
   function ajustarTeclado(){
     const vv=window.visualViewport;
     if(!vv)return;
-    document.body.style.minHeight=vv.height+'px';
+    document.body.style.minHeight=vv.height+'px';document.documentElement.style.setProperty('--vvh',vv.height+'px');
     const chat=document.getElementById('chatPanel');
     if(chat&&chat.classList.contains('show')){
       const msgs=document.getElementById('chatMessages');
