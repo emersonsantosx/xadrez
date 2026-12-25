@@ -353,7 +353,7 @@ body.history-open #historyBtn:hover,body.history-open #historyBtn:focus-visible{
         <button id="onlineBtn">MULTIPLAYER</button>
         <button id="optionsBtn" type="button">OPÇÕES</button>
         <button id="exitBtn" type="button">SAIR</button>
-        <div style="text-align:center;color:#666;font-size:8px;margin-top:14px">v1.9.9</div>
+        <div style="text-align:center;color:#666;font-size:8px;margin-top:14px">v1.10.0</div>
       </div>
       
     </div>
@@ -642,7 +642,7 @@ function uciToMove(s,uci){return legalMoves(s).find(m=>moveKey(m)===uci)||null;}
 let state={history:[parseFen(START_FEN)],uci:[],san:[],selected:-1,promotion:null,result:null,pendingDraw:null};
 let mode='local';
 let gameStarted=false,flipped=false,clockChoice=0,clock=null,clockTimer=null,lastTickSecond=-1,cpuLevel=2,cpuColorChoice=1,playerColor=1,onlineColor=1,pendingRematch=false,endShownKey='';
-let net={role:'',peer:null,conn:null,code:'',peerId:'',connected:false,playerName:'',opponentName:'',retry:null,connecting:false,awaitingMove:false};
+let net={role:'',peer:null,conn:null,code:'',peerId:'',connected:false,playerName:'',opponentName:'',retry:null,connecting:false,awaitingMove:false,chatLog:[],sincronizado:false};
 let confirmAction=null;
 const $=id=>document.getElementById(id);
 const current=()=>state.history[state.history.length-1];
@@ -1073,9 +1073,11 @@ function submitMove(m){
 }
 function sendState(){
   if(mode!=='host'||!net.connected)return;
-  sendNet({type:'state',fens:state.history.map(toFen),uci:state.uci,san:state.san,result:state.result,hostColor:onlineColor,clock:clock?{base:clock.base,inc:clock.inc,white:clock.white,black:clock.black}:null});
+  sendNet({type:'state',fens:state.history.map(toFen),uci:state.uci,san:state.san,result:state.result,hostColor:onlineColor,chat:net.chatLog,clock:clock?{base:clock.base,inc:clock.inc,white:clock.white,black:clock.black}:null});
 }
 function loadRemoteState(data){
+  if(!net.sincronizado){net.sincronizado=true;gameStarted=true;if(clock)clock.last=performance.now();}
+  if(Array.isArray(data.chat)&&data.chat.length>net.chatLog.length){net.chatLog=data.chat.slice(-100);const box=$('chatMessages');if(box){box.innerHTML='';net.chatLog.forEach(m=>addChat(m.name,m.text,m.name===net.playerName,true));}}
   if(!Array.isArray(data.fens)||!Array.isArray(data.uci)||!Array.isArray(data.san)||data.fens.length!==data.uci.length+1||data.san.length!==data.uci.length)return;
   const grew=data.uci.length>state.uci.length;if(data.hostColor){onlineColor=-data.hostColor;flipped=onlineColor===-1;}if('clock' in data){clock=data.clock?{...data.clock,last:performance.now()}:null;}try{state.history=data.fens.map(parseFen);state.uci=data.uci.slice(0,600);state.san=data.san.slice(0,600);state.result=data.result||null;state.selected=-1;state.promotion=null;net.awaitingMove=false;render();if(grew&&state.uci.length){const lastUci=state.uci[state.uci.length-1];const f=idx(lastUci.slice(0,2)),t=idx(lastUci.slice(2,4));const pc=current().b[t];const destEl=document.querySelector(`[data-square="${t}"] .piece`);if(destEl&&pc&&pc!=='.'){destEl.style.visibility='hidden';animateMove(f,t,pc);setTimeout(()=>{if(destEl)destEl.style.visibility='visible';},220);}}if(grew){if(gameEnded()){SFX.move();setTimeout(playEndSound,260);}else if(inCheck(current()))SFX.check();else SFX.move();}}catch(e){console.warn('Estado remoto inválido',e);}
 }
@@ -1119,6 +1121,11 @@ function receiveNet(data,conn){
       const m=uciToMove(current(),data.uci);if(!m)return;commitMove(m);sendState();return;
     }
     if(data.type==='chat'){addChat(net.opponentName||'OPONENTE',String(data.text||'').slice(0,200),false);return;}
+    if(data.type==='minimizou'){toast('OPONENTE MINIMIZOU O JOGO');return;}
+    if(data.type==='voltou'){toast('OPONENTE VOLTOU');sendNet({type:'sync'});return;}
+    if(data.type==='minimizou'){toast('OPONENTE MINIMIZOU O JOGO');return;}
+    if(data.type==='voltou'){toast('OPONENTE VOLTOU');sendState();return;}
+    if(data.type==='sync'){sendState();return;}
     if(data.type==='resign'){state.result={text:'DESISTÊNCIA · '+(onlineColor===1?'BRANCAS':'PRETAS')+' VENCEM',result:onlineColor===1?'1-0':'0-1'};sendState();render();return;}
     if(data.type==='offerDraw'){state.pendingDraw='guest';render();return;}
     if(data.type==='drawDecision'){if(state.pendingDraw==='host'){state.pendingDraw=null;if(data.accept)state.result={text:'EMPATE POR ACORDO',result:'1/2-1/2'};sendState();render();}return;}
@@ -1151,9 +1158,9 @@ function openConn(conn,asHost){
   net.conn=conn;
   const onOpen=()=>{
     if(net.conn!==conn||net.connected)return;
-    net.connected=true;net.connecting=false;gameStarted=true;if(clock)clock.last=performance.now();net.awaitingMove=false;onlineColor=asHost?1:-1;flipped=!asHost;
+    net.connected=true;net.connecting=false;gameStarted=asHost;net.sincronizado=asHost;if(clock)clock.last=performance.now();net.awaitingMove=false;onlineColor=asHost?1:-1;flipped=!asHost;
     if(asHost){net.opponentName='CONVIDADO';sendNet({type:'welcome',name:net.playerName,code:net.code});sendState();setLine('hostRoomStatus','JOGADOR CONECTADO. PARTIDA PRONTA.');}
-    else{sendNet({type:'hello',name:net.playerName});setLine('joinStatus','CONECTADO. CARREGANDO PARTIDA...');}
+    else{sendNet({type:'hello',name:net.playerName});setLine('joinStatus','CONECTADO. AGUARDANDO O ANFITRIÃO...');}
     showScreen('gameScreen');render();
   };
   conn.on('open',onOpen);
@@ -1228,7 +1235,8 @@ function makePgn(){
 function showConfirm(title,text,action){$('confirmTitle').textContent=title;$('confirmText').textContent=text;confirmAction=action;$('confirmDialog').classList.add('show');}
 function copyText(text,success){if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).then(()=>toast(success)).catch(()=>fallbackCopy(text,success));}else fallbackCopy(text,success);}
 function fallbackCopy(text,success){const a=document.createElement('textarea');a.value=text;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');toast(success);}catch(e){toast('NÃO FOI POSSÍVEL COPIAR.');}a.remove();}
-function addChat(name,text,me){
+function addChat(name,text,me,semRegistrar){
+  if(!semRegistrar){net.chatLog.push({name,text});if(net.chatLog.length>100)net.chatLog.shift();}
   const box=$('chatMessages');if(!box)return;
   const div=document.createElement('div');div.className='chat-bubble '+(me?'me':'other');
   const n=document.createElement('span');n.className='chat-name';n.textContent=name;
@@ -1335,6 +1343,13 @@ document.addEventListener('click',e=>{
   if(/back|menuBtn|close/i.test(b.id))SFX.back();else SFX.click();
 });
 updateSoundBtn();
+document.addEventListener('visibilitychange',()=>{
+  if(mode!=='host'&&mode!=='guest')return;
+  if(document.hidden){sendNet({type:'minimizou'});return;}
+  if(net.peer&&net.peer.disconnected&&!net.peer.destroyed){try{net.peer.reconnect();}catch(e){}}
+  if(net.connected){sendNet({type:'voltou'});if(mode==='host')sendState();else sendNet({type:'sync'});}
+  else if(mode==='guest')reconnectGuest();
+});
 document.addEventListener('pointerdown',e=>{
   const b=e.target.closest?e.target.closest('button'):null;
   if(b&&!b.disabled&&!(b.dataset&&b.dataset.square!==undefined))b.classList.add('pressionado');
