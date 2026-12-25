@@ -642,7 +642,7 @@ function uciToMove(s,uci){return legalMoves(s).find(m=>moveKey(m)===uci)||null;}
 let state={history:[parseFen(START_FEN)],uci:[],san:[],selected:-1,promotion:null,result:null,pendingDraw:null};
 let mode='local';
 let gameStarted=false,flipped=false,clockChoice=0,clock=null,clockTimer=null,lastTickSecond=-1,cpuLevel=2,cpuColorChoice=1,playerColor=1,onlineColor=1,pendingRematch=false,endShownKey='';
-let net={role:'',peer:null,conn:null,code:'',peerId:'',connected:false,playerName:'',opponentName:'',retry:null,connecting:false,awaitingMove:false,chatLog:[],sincronizado:false};
+let net={role:'',peer:null,conn:null,code:'',peerId:'',connected:false,playerName:'',opponentName:'',retry:null,connecting:false,awaitingMove:false,chatLog:[],sincronizado:false,seq:0,pendentes:{},vistos:{},ultimoSinal:0,estadoSeq:0,batimento:null};
 let confirmAction=null;
 const $=id=>document.getElementById(id);
 const current=()=>state.history[state.history.length-1];
@@ -1032,10 +1032,10 @@ function requestRematch(){
   if(mode==='host'||mode==='guest'){
     if(pendingRematch){
       pendingRematch=false;$('endDialog').classList.remove('show');
-      if(mode==='host')doRematch();else{sendNet({type:'rematchAccept'});toast('REVANCHE ACEITA. PREPARANDO...');}
+      if(mode==='host')doRematch();else{sendConfiavel({type:'rematchAccept'});toast('REVANCHE ACEITA. PREPARANDO...');}
       return;
     }
-    sendNet({type:'rematchOffer'});toast('REVANCHE PEDIDA. AGUARDANDO O ADVERSÁRIO...');
+    sendConfiavel({type:'rematchOffer'});toast('REVANCHE PEDIDA. AGUARDANDO O ADVERSÁRIO...');
     $('rematchBtn').textContent='AGUARDANDO...';return;
   }
   doRematch();
@@ -1068,12 +1068,12 @@ function submitMove(m){
   }
   if(mode==='guest'){
     if(current().turn!==onlineColor||!net.connected)return;
-    sendNet({type:'move',uci:moveKey(m)});net.awaitingMove=true;state.selected=-1;renderBoard();
+    sendConfiavel({type:'move',uci:moveKey(m)});net.awaitingMove=true;state.selected=-1;renderBoard();
   }
 }
 function sendState(){
   if(mode!=='host'||!net.connected)return;
-  sendNet({type:'state',fens:state.history.map(toFen),uci:state.uci,san:state.san,result:state.result,hostColor:onlineColor,chat:net.chatLog,clock:clock?{base:clock.base,inc:clock.inc,white:clock.white,black:clock.black}:null});
+  net.estadoSeq++;sendNet({type:'state',seq:net.estadoSeq,fens:state.history.map(toFen),uci:state.uci,san:state.san,result:state.result,hostColor:onlineColor,chat:net.chatLog,clock:clock?{base:clock.base,inc:clock.inc,white:clock.white,black:clock.black}:null});
 }
 function loadRemoteState(data){
   if(!net.sincronizado){net.sincronizado=true;gameStarted=true;if(clock)clock.last=performance.now();}
@@ -1085,33 +1085,38 @@ function localResign(){
   if(gameEnded())return;setTimeout(playEndSound,80);
   const winner=current().turn===1?'0-1':'1-0';state.result={text:'DESISTÊNCIA · '+(current().turn===1?'PRETAS':'BRANCAS')+' VENCEM',result:winner};
   if(mode==='host')sendState();
-  else if(mode==='guest')sendNet({type:'resign'});
+  else if(mode==='guest')sendConfiavel({type:'resign'});
   render();
 }
 function claimDraw(){
   if(gameEnded())return;const st=baseStatus();if(!st.claim)return;
-  if(mode==='guest'){sendNet({type:'claimDraw'});toast('REIVINDICAÇÃO ENVIADA AO ANFITRIÃO');return;}
+  if(mode==='guest'){sendConfiavel({type:'claimDraw'});toast('REIVINDICAÇÃO ENVIADA AO ANFITRIÃO');return;}
   state.result={text:'EMPATE REIVINDICADO · '+st.claim.toUpperCase(),result:'1/2-1/2'};if(mode==='host')sendState();render();
 }
 function offerDraw(){
   if(gameEnded())return;
   if(mode==='local'){showConfirm('OFERECER EMPATE','Em uma partida local, os dois jogadores devem concordar. Deseja encerrar como empate?',()=>{state.result={text:'EMPATE POR ACORDO',result:'1/2-1/2'};render();});return;}
-  if(mode==='guest'){sendNet({type:'offerDraw'});toast('OFERTA ENVIADA');}
-  else if(mode==='host'){state.pendingDraw='host';sendNet({type:'offerDraw'});render();}
+  if(mode==='guest'){sendConfiavel({type:'offerDraw'});toast('OFERTA ENVIADA');}
+  else if(mode==='host'){state.pendingDraw='host';sendConfiavel({type:'offerDraw'});render();}
 }
 function acceptDraw(){
   if(!state.pendingDraw)return;
-  if(mode==='guest'&&state.pendingDraw==='host'){sendNet({type:'drawDecision',accept:true});state.pendingDraw=null;toast('RESPOSTA ENVIADA');render();}
+  if(mode==='guest'&&state.pendingDraw==='host'){sendConfiavel({type:'drawDecision',accept:true});state.pendingDraw=null;toast('RESPOSTA ENVIADA');render();}
   else if(mode==='host'&&state.pendingDraw==='guest'){state.pendingDraw=null;state.result={text:'EMPATE POR ACORDO',result:'1/2-1/2'};sendState();render();}
 }
 function declineDraw(){
   if(!state.pendingDraw)return;
-  if(mode==='guest'&&state.pendingDraw==='host')sendNet({type:'drawDecision',accept:false});
-  else if(mode==='host'&&state.pendingDraw==='guest')sendNet({type:'drawDecision',accept:false});
+  if(mode==='guest'&&state.pendingDraw==='host')sendConfiavel({type:'drawDecision',accept:false});
+  else if(mode==='host'&&state.pendingDraw==='guest')sendConfiavel({type:'drawDecision',accept:false});
   state.pendingDraw=null;render();
 }
 function receiveNet(data,conn){
   if(!data||typeof data!=='object'||typeof data.type!=='string')return;
+  net.ultimoSinal=Date.now();
+  if(data.type==='ack'){const pd=net.pendentes[data.id];if(pd){clearInterval(pd.timer);delete net.pendentes[data.id];}return;}
+  if(data.type==='ping'){sendNet({type:'pong'});return;}
+  if(data.type==='pong')return;
+  if(data._id){sendNet({type:'ack',id:data._id});if(net.vistos[data._id])return;net.vistos[data._id]=1;}
   if(mode==='host'){
     if(conn!==net.conn)return;
     if(data.type==='hello'){net.opponentName=safeName(data.name,'CONVIDADO');sendNet({type:'welcome',name:net.playerName,code:net.code});sendState();render();return;}
@@ -1137,7 +1142,7 @@ function receiveNet(data,conn){
     if(data.type==='welcome'){net.opponentName=safeName(data.name,'ANFITRIÃO');render();return;}
     if(data.type==='chat'){addChat(net.opponentName||'OPONENTE',String(data.text||'').slice(0,200),false);return;}
     if(data.type==='roomClosed'){destroyNetwork();mode='local';showScreen('menuScreen');toast('A SALA FOI ENCERRADA PELO ANFITRIÃO.');return;}
-    if(data.type==='state'){gameStarted=true;loadRemoteState(data);showScreen('gameScreen');return;}
+    if(data.type==='state'){if(data.seq&&data.seq<net.estadoSeq)return;net.estadoSeq=data.seq||net.estadoSeq;gameStarted=true;loadRemoteState(data);showScreen('gameScreen');return;}
     if(data.type==='offerDraw'){state.pendingDraw='host';render();return;}
     if(data.type==='rematchOffer'){pendingRematch=true;toast('O ADVERSÁRIO PEDIU REVANCHE.');if(gameEnded())showEndScreen();return;}
     if(data.type==='drawDecision'){if(state.pendingDraw==='guest'){state.pendingDraw=null;if(data.accept)state.result={text:'EMPATE POR ACORDO',result:'1/2-1/2'};render();}return;}
@@ -1153,14 +1158,25 @@ function loadPeerJS(cb){
 }
 function makeRoomCode(){const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let out='';for(let i=0;i<6;i++)out+=chars[Math.floor(Math.random()*chars.length)];return out;}
 function sendNet(data){try{if(net.conn&&net.conn.open)net.conn.send(data);}catch(e){console.warn('Falha ao enviar pacote',e);}}
+function sendConfiavel(data){data._id=(mode||'x')+'-'+(++net.seq)+'-'+Date.now();sendNet(data);
+ const pd={data,timer:setInterval(()=>{if(!net.connected)return;sendNet(data);},2000)};net.pendentes[data._id]=pd;}
+function reenviarPendentes(){Object.values(net.pendentes).forEach(pd=>sendNet(pd.data));}
+function iniciarBatimento(){clearInterval(net.batimento);net.ultimoSinal=Date.now();
+ net.batimento=setInterval(()=>{if(mode!=='host'&&mode!=='guest')return;
+  if(net.connected){sendNet({type:'ping'});
+   if(Date.now()-net.ultimoSinal>9000){net.connected=false;net.awaitingMove=false;try{if(net.conn)net.conn.close();}catch(e){}net.conn=null;render();
+    if(mode==='guest')reconnectGuest();else setLine('hostRoomStatus','CONEXÃO PERDIDA. A SALA CONTINUA ABERTA.');}}
+  else if(mode==='guest'&&net.peer&&!net.connecting)reconnectGuest();
+ },3000);}
 function openConn(conn,asHost){
-  if(asHost&&net.conn&&net.conn!==conn&&net.conn.open){conn.close();return;}
+  if(asHost&&net.conn&&net.conn!==conn){try{net.conn.close();}catch(e){}net.connected=false;}
   net.conn=conn;
   const onOpen=()=>{
     if(net.conn!==conn||net.connected)return;
     net.connected=true;net.connecting=false;gameStarted=asHost;net.sincronizado=asHost;if(clock)clock.last=performance.now();net.awaitingMove=false;onlineColor=asHost?1:-1;flipped=!asHost;
     if(asHost){net.opponentName='CONVIDADO';sendNet({type:'welcome',name:net.playerName,code:net.code});sendState();setLine('hostRoomStatus','JOGADOR CONECTADO. PARTIDA PRONTA.');}
     else{sendNet({type:'hello',name:net.playerName});setLine('joinStatus','CONECTADO. AGUARDANDO O ANFITRIÃO...');}
+    net.ultimoSinal=Date.now();iniciarBatimento();reenviarPendentes();
     showScreen('gameScreen');render();
   };
   conn.on('open',onOpen);
@@ -1220,7 +1236,7 @@ function resetOnlineUI(){
   $('onlineJoinPanel').classList.add('hidden');
   $('onlineMenuPanel').classList.remove('hidden');
 }
-function destroyNetwork(){clearTimeout(net.retry);try{if(net.conn)net.conn.close();}catch(e){}try{if(net.peer)net.peer.destroy();}catch(e){}net={role:'',peer:null,conn:null,code:'',peerId:'',connected:false,playerName:'',opponentName:'',retry:null,connecting:false};}
+function destroyNetwork(){clearTimeout(net.retry);clearInterval(net.batimento);Object.values(net.pendentes||{}).forEach(pd=>clearInterval(pd.timer));try{if(net.conn)net.conn.close();}catch(e){}try{if(net.peer)net.peer.destroy();}catch(e){}net={role:'',peer:null,conn:null,code:'',peerId:'',connected:false,playerName:'',opponentName:'',retry:null,connecting:false,awaitingMove:false,chatLog:[],sincronizado:false,seq:0,pendentes:{},vistos:{},ultimoSinal:0,estadoSeq:0,batimento:null};}
 function enterHostGame(){if(mode!=='host'||!net.peer)return;gameStarted=true;flipped=false;resetClock();showScreen('gameScreen');render();}
 
 // ===== PGN, CONFIRMAÇÕES E CONTROLES =====
@@ -1251,7 +1267,7 @@ function addChat(name,text,me,semRegistrar){
 function sendChat(){
   const input=$('chatInput');const text=input.value.trim().slice(0,200);if(!text)return;
   input.value='';addChat(net.playerName||'VOCÊ',text,true);
-  sendNet({type:'chat',text});
+  sendConfiavel({type:'chat',text});
 }
 function leaveGame(){document.body.classList.remove('history-open');
   if(mode==='guest')sendNet({type:'leave'});
@@ -1343,6 +1359,13 @@ document.addEventListener('click',e=>{
   if(/back|menuBtn|close/i.test(b.id))SFX.back();else SFX.click();
 });
 updateSoundBtn();
+function ressincronizar(){if(mode!=='host'&&mode!=='guest')return;
+ if(net.peer&&net.peer.disconnected&&!net.peer.destroyed){try{net.peer.reconnect();}catch(e){}}
+ if(net.connected){sendNet({type:'voltou'});reenviarPendentes();if(mode==='host')sendState();else sendNet({type:'sync'});}
+ else if(mode==='guest')reconnectGuest();}
+window.addEventListener('online',ressincronizar);
+window.addEventListener('focus',ressincronizar);
+window.addEventListener('pageshow',ressincronizar);
 document.addEventListener('visibilitychange',()=>{
   if(mode!=='host'&&mode!=='guest')return;
   if(document.hidden){sendNet({type:'minimizou'});return;}
