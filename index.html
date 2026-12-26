@@ -353,7 +353,7 @@ body.history-open #historyBtn:hover,body.history-open #historyBtn:focus-visible{
         <button id="onlineBtn">MULTIPLAYER</button>
         <button id="optionsBtn" type="button">OPÇÕES</button>
         <button id="exitBtn" type="button">SAIR</button>
-        <div style="text-align:center;color:#666;font-size:8px;margin-top:14px">v1.11.3</div>
+        <div style="text-align:center;color:#666;font-size:8px;margin-top:14px">v1.11.4</div>
       </div>
       
     </div>
@@ -642,7 +642,7 @@ function uciToMove(s,uci){return legalMoves(s).find(m=>moveKey(m)===uci)||null;}
 let state={history:[parseFen(START_FEN)],uci:[],san:[],selected:-1,promotion:null,result:null,pendingDraw:null};
 let mode='local';
 let gameStarted=false,flipped=false,clockChoice=0,clock=null,clockTimer=null,lastTickSecond=-1,cpuLevel=2,cpuColorChoice=1,playerColor=1,onlineColor=1,pendingRematch=false,endShownKey='';
-let net={role:'',peer:null,conn:null,code:'',peerId:'',connected:false,playerName:'',opponentName:'',retry:null,connecting:false,awaitingMove:false,chatLog:[],sincronizado:false,seq:0,pendentes:{},vistos:{},ultimoSinal:0,estadoSeq:0,batimento:null};
+let net={role:'',peer:null,conn:null,code:'',peerId:'',connected:false,playerName:'',opponentName:'',retry:null,connecting:false,awaitingMove:false,chatLog:[],sincronizado:false,corDefinida:false,seq:0,pendentes:{},vistos:{},ultimoSinal:0,estadoSeq:0,batimento:null};
 let confirmAction=null;
 const $=id=>document.getElementById(id);
 const current=()=>state.history[state.history.length-1];
@@ -1026,7 +1026,7 @@ function doRematch(){
   $('endDialog').classList.remove('show');pendingRematch=false;endShownKey='';
   if(mode==='cpu'){playerColor=-playerColor;flipped=playerColor===-1;resetPosition();resetClock();render();scheduleCpuMove();SFX.start();return;}
   if(mode==='local'){flipped=!flipped;resetPosition();resetClock();render();SFX.start();return;}
-  if(mode==='host'){onlineColor=-onlineColor;flipped=onlineColor===-1;resetPosition();resetClock();sendState();render();SFX.start();return;}
+  if(mode==='host'){onlineColor=-onlineColor;flipped=onlineColor===-1;net.corDefinida=true;resetPosition();resetClock();sendState();render();SFX.start();return;}
 }
 function requestRematch(){
   if(mode==='host'||mode==='guest'){
@@ -1079,7 +1079,7 @@ function loadRemoteState(data){
   if(!net.sincronizado){net.sincronizado=true;gameStarted=true;if(clock)clock.last=performance.now();}
   if(Array.isArray(data.chat)&&data.chat.length>net.chatLog.length){net.chatLog=data.chat.slice(-100);const box=$('chatMessages');if(box){box.innerHTML='';net.chatLog.forEach(m=>addChat(m.name,m.text,m.name===net.playerName,true));}}
   if(!Array.isArray(data.fens)||!Array.isArray(data.uci)||!Array.isArray(data.san)||data.fens.length!==data.uci.length+1||data.san.length!==data.uci.length)return;
-  const grew=data.uci.length>state.uci.length;if(data.hostColor){onlineColor=-data.hostColor;flipped=onlineColor===-1;}if('clock' in data){clock=data.clock?{...data.clock,last:performance.now()}:null;}try{state.history=data.fens.map(parseFen);state.uci=data.uci.slice(0,600);state.san=data.san.slice(0,600);state.result=data.result||null;state.selected=-1;state.promotion=null;net.awaitingMove=false;render();if(grew&&state.uci.length){const lastUci=state.uci[state.uci.length-1];const f=idx(lastUci.slice(0,2)),t=idx(lastUci.slice(2,4));const pc=current().b[t];const destEl=document.querySelector(`[data-square="${t}"] .piece`);if(destEl&&pc&&pc!=='.'){destEl.style.visibility='hidden';animateMove(f,t,pc);setTimeout(()=>{if(destEl)destEl.style.visibility='visible';},220);}}if(grew){if(gameEnded()){SFX.move();setTimeout(playEndSound,260);}else if(inCheck(current()))SFX.check();else SFX.move();}}catch(e){console.warn('Estado remoto inválido',e);}
+  const grew=data.uci.length>state.uci.length;if(data.hostColor){onlineColor=-data.hostColor;flipped=onlineColor===-1;net.corDefinida=true;}if('clock' in data){clock=data.clock?{...data.clock,last:performance.now()}:null;}try{state.history=data.fens.map(parseFen);state.uci=data.uci.slice(0,600);state.san=data.san.slice(0,600);state.result=data.result||null;state.selected=-1;state.promotion=null;net.awaitingMove=false;render();if(grew&&state.uci.length){const lastUci=state.uci[state.uci.length-1];const f=idx(lastUci.slice(0,2)),t=idx(lastUci.slice(2,4));const pc=current().b[t];const destEl=document.querySelector(`[data-square="${t}"] .piece`);if(destEl&&pc&&pc!=='.'){destEl.style.visibility='hidden';animateMove(f,t,pc);setTimeout(()=>{if(destEl)destEl.style.visibility='visible';},220);}}if(grew){if(gameEnded()){SFX.move();setTimeout(playEndSound,260);}else if(inCheck(current()))SFX.check();else SFX.move();}}catch(e){console.warn('Estado remoto inválido',e);}
 }
 function localResign(){
   if(gameEnded())return;setTimeout(playEndSound,80);
@@ -1173,7 +1173,7 @@ function openConn(conn,asHost){
   net.conn=conn;
   const onOpen=()=>{
     if(net.conn!==conn||net.connected)return;
-    net.connected=true;net.connecting=false;gameStarted=asHost;net.sincronizado=asHost;if(clock)clock.last=performance.now();net.awaitingMove=false;onlineColor=asHost?1:-1;flipped=!asHost;
+    net.connected=true;net.connecting=false;gameStarted=asHost;net.sincronizado=asHost;if(clock)clock.last=performance.now();net.awaitingMove=false;if(!net.corDefinida){onlineColor=asHost?1:-1;flipped=!asHost;net.corDefinida=true;}
     if(asHost){net.opponentName='CONVIDADO';sendNet({type:'welcome',name:net.playerName,code:net.code});sendState();setLine('hostRoomStatus','JOGADOR CONECTADO. PARTIDA PRONTA.');}
     else{sendNet({type:'hello',name:net.playerName});setLine('joinStatus','CONECTADO. AGUARDANDO O ANFITRIÃO...');}
     net.ultimoSinal=Date.now();iniciarBatimento();reenviarPendentes();
@@ -1236,7 +1236,7 @@ function resetOnlineUI(){
   $('onlineJoinPanel').classList.add('hidden');
   $('onlineMenuPanel').classList.remove('hidden');
 }
-function destroyNetwork(){clearTimeout(net.retry);clearInterval(net.batimento);Object.values(net.pendentes||{}).forEach(pd=>clearInterval(pd.timer));try{if(net.conn)net.conn.close();}catch(e){}try{if(net.peer)net.peer.destroy();}catch(e){}net={role:'',peer:null,conn:null,code:'',peerId:'',connected:false,playerName:'',opponentName:'',retry:null,connecting:false,awaitingMove:false,chatLog:[],sincronizado:false,seq:0,pendentes:{},vistos:{},ultimoSinal:0,estadoSeq:0,batimento:null};}
+function destroyNetwork(){clearTimeout(net.retry);clearInterval(net.batimento);Object.values(net.pendentes||{}).forEach(pd=>clearInterval(pd.timer));try{if(net.conn)net.conn.close();}catch(e){}try{if(net.peer)net.peer.destroy();}catch(e){}net={role:'',peer:null,conn:null,code:'',peerId:'',connected:false,playerName:'',opponentName:'',retry:null,connecting:false,awaitingMove:false,chatLog:[],sincronizado:false,corDefinida:false,seq:0,pendentes:{},vistos:{},ultimoSinal:0,estadoSeq:0,batimento:null};}
 function enterHostGame(){if(mode!=='host'||!net.peer)return;gameStarted=true;flipped=false;resetClock();showScreen('gameScreen');render();}
 
 // ===== PGN, CONFIRMAÇÕES E CONTROLES =====
